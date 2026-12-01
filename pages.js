@@ -148,18 +148,19 @@
 
   function route() {
     const h = location.hash, m = h.match(/^#\/p\/(\d+)$/), im = h.match(/^#\/i\/(.+)$/);
-    let v = m || im ? "product" : h === "#/r" ? "results" : h === "#/img" ? "image" : h === "#/t" ? "otc" : "home";
+    let v = m || im ? "product" : h === "#/r" ? "results" : h === "#/img" ? "image" : h === "#/t" ? "otc" : h === "#/dx" ? "dx" : "home";
     const implied = v;
     if (m && !ITEMS[+m[1]]) v = searched ? "results" : "home";
     if (v === "results" && !searched) v = "home";
     if (v !== implied) history.replaceState(null, "", v === "results" ? "#/r" : "#/");
     const prev = document.body.dataset.view;
     document.body.dataset.view = v;
-    $("ab-t").textContent = v === "results" ? "نتائج البحث" : v === "image" ? "بحث بصورة" : v === "otc" ? "تقييم الأعراض" : "The Pharmacist";
-    $("ab-s").textContent = v === "results" ? "«" + lastQ + "»" : v === "image" ? "صوّر العلبة أو اختار صورة من المعرض" : v === "otc" ? "نسخة تجريبية: مش بديل للصيدلي أو الدكتور" : HOME_SUB;
+    $("ab-t").textContent = v === "results" ? "نتائج البحث" : v === "image" ? "بحث بصورة" : v === "otc" ? "تقييم الأعراض" : v === "dx" ? "مقابلة الصداع" : "The Pharmacist";
+    $("ab-s").textContent = v === "results" ? "«" + lastQ + "»" : v === "image" ? "صوّر العلبة أو اختار صورة من المعرض" : v === "otc" || v === "dx" ? "نسخة تجريبية: مش بديل للصيدلي أو الدكتور" : HOME_SUB;
     // صفحة البحث بصورة (image-search.js): بتتبني أول مرة، والكاميرا بتتقفل أول ما تسيب الصفحة
     if (v === "image") { if (window.imagePage) window.imagePage(); } else if (window.imageLeave) window.imageLeave();
     if (v === "otc" && window.otcPage) window.otcPage();
+    if (v === "dx" && window.dxPage) window.dxPage();
     let y = 0;
     if (v === "product" && im) {
       // صفحة المادة الفعّالة (بتتبني في ingredient-class.js)

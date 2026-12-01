@@ -827,6 +827,10 @@ body[data-view=otc] #v-otc{display:block}
 body[data-view=otc] #imgbox{display:none}
 body[data-view=otc] .back{display:inline-flex}
 body[data-view=otc] .appbar{padding-bottom:18px}
+body[data-view=dx] #v-dx{display:block}
+body[data-view=dx] #imgbox{display:none}
+body[data-view=dx] .back{display:inline-flex}
+body[data-view=dx] .appbar{padding-bottom:18px}
 .otc-entry{display:block;margin:14px 0 0;padding:14px 18px;border-radius:18px;background:var(--surface);border:1.5px solid var(--line);color:var(--ink);text-decoration:none;box-shadow:0 2px 10px rgba(20,90,160,.08)}
 .otc-entry b{display:block;font-size:1rem}
 .otc-entry b i{font-style:normal;font-size:.72rem;font-weight:600;margin-inline-start:6px;padding:2px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn)}
