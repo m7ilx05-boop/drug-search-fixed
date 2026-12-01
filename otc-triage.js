@@ -121,7 +121,14 @@
       });
       grid.append(c);
     });
+    const hc = el("a", "otc-card"); hc.href = "#/dx"; hc.style.textDecoration = "none";
+    hc.append(el("span", "otc-ic", "🤕"));
+    const ht = el("span", "otc-ct"); ht.append(el("b", null, "الصداع"), el("small", null, "مقابلة سؤال بسؤال (تجريبي)"));
+    hc.append(ht, el("span", "otc-go-ic", "‹"));
+    grid.append(hc);
     w.append(grid);
+    const soonLeft = soon.filter((n) => !/^صداع/.test(n));
+    soon.length = 0; soonLeft.forEach((n) => soon.push(n));
     if (soon.length) {
       const d = el("div", "otc-soon");
       d.append(el("h4", null, "قريبًا (لسه مفيش أسئلة لها)"));
