@@ -15,7 +15,7 @@
 <title>The Pharmacist</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261201a">
 </head>
 <body data-view="home">
 <header class="appbar"><div class="appbar-in">
@@ -64,6 +64,8 @@
 
 <a id="otcEntry" class="otc-entry" href="#/t"><b>تقييم الأعراض <i>تجريبي</i></b><span>جاوب على أسئلة بسيطة وشوف الحالة تناسب العلاج الذاتي ولا محتاجة دكتور</span></a>
 
+<a class="otc-entry" href="#/dx"><b>مقابلة الصداع <i>تجريبي</i></b><span>سؤال بسؤال لحد نتيجة مبدئية. متاحة لحسابات محددة</span></a>
+
 <div class="drugs3d" id="drugs3d" aria-label="أدوية شائعة"><div class="d3-inner" id="d3inner"></div></div>
 </section>
 
@@ -83,6 +85,9 @@
 <!-- صفحة تقييم الأعراض (#/t): otc-triage.js بيملاها -->
 <section id="v-otc" class="view"><div id="otcpage" class="otc"></div></section>
 
+<!-- مقابلة الصداع (#/dx): dx-headache.js بيملاها -->
+<section id="v-dx" class="view"><div id="dxpage" class="otc"></div></section>
+
 <!-- الصفحة 3: تفاصيل المنتج (pages.js بيملاها) -->
 <section id="v-product" class="view"><div id="pd" class="detail"></div></section>
 </main>
@@ -98,8 +103,9 @@
 <script src="rx-scan.js"></script>
 <script src="image-search.js?v=20261122b"></script>
 <script src="otc-triage.js?v=20261126b"></script>
+<script src="dx-headache.js?v=20261201a"></script>
 <script src="interactions.js?v=20261122g"></script>
-<script src="pages.js"></script>
+<script src="pages.js?v=20261201a"></script>
 <script src="dosage-filter.js"></script>
 <script src="ingredient-class.js"></script>
 <script src="barcode-live.js"></script>
