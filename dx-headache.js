@@ -142,6 +142,38 @@
     return w;
   }
 
+  // حقول عنصر العلاج (من clinical-dx) وعناوينها بالعربي، بالترتيب اللي بتتعرض بيه
+  const TX_ROWS = [
+    ["dose_ar", "الجرعة"], ["max_dose_ar", "أقصى جرعة"], ["how_to_ar", "طريقة الاستخدام"],
+    ["cautions_ar", "تنبيهات وآثار جانبية"], ["interactions_ar", "التداخلات"],
+    ["pregnancy_ar", "الحمل"], ["breastfeeding_ar", "الرضاعة"], ["evidence_ar", "الدليل"],
+  ];
+  function txCard(t) {
+    const c = el("div", "otc-rec");
+    const h = el("div", "otc-rh"); h.append(el("b", null, t.product_ar || t.key));
+    if (t.rule_source && t.rule_source !== "book_text") h.append(el("span", "otc-tag warn", "قاعدة أمان من النظام، مش من الكتاب"));
+    c.append(h);
+    TX_ROWS.forEach(([k, label]) => { if (t[k]) { const p = el("p"); p.append(el("b", null, label + ": "), document.createTextNode(t[k])); c.append(p); } });
+    if (Array.isArray(t.check_before_ar) && t.check_before_ar.length) {
+      const p = el("p"); p.append(el("b", null, "اتأكد قبل الصرف إن مفيش:")); c.append(p);
+      const ul = el("ul"); t.check_before_ar.forEach((x) => ul.append(el("li", null, x))); c.append(ul);
+    }
+    if (t.source_pdf_page) c.append(el("p", "otc-disc", "المصدر: صفحة " + t.source_pdf_page + " من الكتاب"));
+    return c;
+  }
+  function treatmentsView(list) {
+    const sec = el("section", "otc-sec"); sec.append(el("h3", "otc-h", "خيارات العلاج"));
+    list.filter((t) => t.kind !== "caution").forEach((t) => sec.append(txCard(t)));
+    list.filter((t) => t.kind === "caution").forEach((t) => {
+      const c = el("div", "otc-rec"); const h = el("div", "otc-rh"); h.append(el("b", "otc-warnline", "تنبيه: " + (t.product_ar || "")));
+      c.append(h);
+      if (t.cautions_ar) c.append(el("p", null, t.cautions_ar));
+      if (t.source_pdf_page) c.append(el("p", "otc-disc", "المصدر: صفحة " + t.source_pdf_page + " من الكتاب"));
+      sec.append(c);
+    });
+    return sec;
+  }
+
   function resultView() {
     const w = frame(), r = S.res;
     const tone = r.disposition === "refer" ? (r.kind === "red_flag" ? "bad" : "warn") : r.disposition === "treat" ? "ok" : "warn";
@@ -164,6 +196,7 @@
       box.append(ul); w.append(box);
     }
     if (r.tree_result) w.append(el("div", "otc-note", "نتيجة مسار الأسئلة قبل علامة الخطر: " + r.tree_result.title_ar));
+    if (Array.isArray(r.treatments) && r.treatments.length) w.append(treatmentsView(r.treatments));
 
     if (S.hist.length) {
       const s = el("section", "otc-sec"); s.append(el("h3", "otc-h", "إجاباتك"));
