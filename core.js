@@ -27,18 +27,52 @@ const ERR = {
   no_search_key: "البحث عن الصور مش متاح دلوقتي.",
   fetch_failed: "معرفناش نحمّل الصورة. جرّب بعد شوية.",
   upload_failed: "حصلت مشكلة وإحنا بنحفظ الصورة. جرّب تاني.",
+  offline: "مفيش اتصال بالنت. اتأكد من الشبكة وجرّب تاني.",
+  timeout: "الطلب اتأخر أكتر من اللازم. جرّب تاني.",
+  network_error: "معرفناش نوصل للسيرفر. اتأكد من النت وجرّب تاني.",
 };
 
-async function call(name, body) {
-  const r = await fetch(BASE + "/" + name, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + ANON, apikey: ANON },
-    body: JSON.stringify(body),
-  });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.error || "request_failed"), { code: data.error, data });
-  return data;
+// مهلة الطلب: 45 ثانية للطلبات العادية، و120 ثانية للي بترفع صورة أو بتترجم (أبطأ بطبيعتها).
+const SLOW_CALLS = /^(read-prescription|drug-image-|translate-label|ingredient-translate)/;
+async function call(name, body, opts = {}) {
+  if (navigator.onLine === false) throw Object.assign(new Error("offline"), { code: "offline" });
+  const ctl = new AbortController();
+  let timedOut = false;
+  const t = setTimeout(() => { timedOut = true; ctl.abort(); }, opts.timeout || (SLOW_CALLS.test(name) ? 120000 : 45000));
+  if (opts.signal) { if (opts.signal.aborted) ctl.abort(); else opts.signal.addEventListener("abort", () => ctl.abort(), { once: true }); }
+  try {
+    const r = await fetch(BASE + "/" + name, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + ANON, apikey: ANON },
+      body: JSON.stringify(body),
+      signal: ctl.signal,
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(data.error || "request_failed"), { code: data.error, data, http: true });
+    return data;
+  } catch (e) {
+    if (e && e.http) throw e;                       // رد من السيرفر (فيه code): بيعدّي زي ما هو
+    if (timedOut) throw Object.assign(new Error("timeout"), { code: "timeout" });
+    if (e && e.name === "AbortError") throw Object.assign(new Error("aborted"), { code: "aborted" });
+    throw Object.assign(new Error("network_error"), { code: "network_error" });
+  } finally { clearTimeout(t); }
 }
+
+// شريط "مفيش اتصال" بيظهر لوحده لما النت يقطع ويختفي لما يرجع
+(function () {
+  let bar = null;
+  function sync() {
+    if (navigator.onLine === false) {
+      if (bar) return;
+      bar = el("div", "offline-bar", "مفيش اتصال بالنت. البحث هيشتغل أول ما الاتصال يرجع.");
+      bar.id = "offlineBar"; bar.setAttribute("role", "status");
+      document.body.append(bar);
+    } else if (bar) { bar.remove(); bar = null; }
+  }
+  window.addEventListener("online", sync);
+  window.addEventListener("offline", sync);
+  if (document.body) sync(); else document.addEventListener("DOMContentLoaded", sync);
+})();
 
 // هيكل تحميل مكان النتايج وقت الانتظار (الـ render/showSuggestions/... بتمسح #out فبيختفي لوحده)
 function showSkeleton() {

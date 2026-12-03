@@ -901,3 +901,8 @@ body[data-view=dx] .appbar{padding-bottom:18px}
 .otc-soon h4{margin:0 0 8px;font-size:.85rem;color:var(--muted);font-weight:500}
 .otc-soonl{display:flex;flex-wrap:wrap;gap:6px}
 .otc-soonl span{padding:4px 12px;border-radius:999px;background:var(--soft);color:var(--muted);font-size:.8rem}
+
+/* ===== شريط انقطاع الاتصال + التنبيه الطبي ===== */
+.offline-bar{position:fixed;z-index:101;inset-inline:12px;bottom:calc(var(--bot) + 12px);max-width:420px;margin-inline:auto;padding:10px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn);font-size:14px;text-align:center;box-shadow:var(--shadow)}
+.disc{max-width:760px;margin:0 auto;padding:0 18px calc(24px + var(--bot));font-size:12.5px;line-height:1.7;color:var(--muted);text-align:center}
+@media print{.disc{color:#000}}
