@@ -35,9 +35,22 @@ function matches(p, q) {
   if (own && q.kinds.length && !q.kinds.includes(own.kind)) return false;
   return q.counts.includes(own ? own.n : Number(p.minor_unit_qty));
 }
+// لو المصادر كاتبة أعداد مختلفة: كل موقع بيصوّت بالأعداد اللي في الاسم ورابط المنتج، والأغلبية الصريحة بس هي اللي تكسب
+const slugOf = (u) => { try { return decodeURIComponent(new URL(u).pathname).replace(/[-_\/+]+/g, " "); } catch { return ""; } };
+function countVote(c) {
+  const per = new Map();
+  const add = (u, text) => { let h = u; try { h = new URL(u).hostname.replace(/^www\./, ""); } catch {} const set = per.get(h) || new Set(); packsOf(text).forEach((x) => set.add(x.n)); per.set(h, set); };
+  add(c.source_url || "", c.name + " | " + slugOf(c.source_url));
+  (c.sources || []).forEach((u) => add(u, slugOf(u)));
+  const votes = new Map();
+  per.forEach((set) => set.forEach((n) => votes.set(n, (votes.get(n) || 0) + 1)));
+  const r = [...votes].sort((a, b) => b[1] - a[1]);
+  return r.length && (r.length === 1 || r[0][1] > r[1][1]) ? r[0][0] : null;
+}
 async function byName(c, box) {
   const q = parseName(c.name);
   const note = (t) => { if (box.isConnected) box.append(el("div", "meta", t)); };
+  if (q && q.counts.length > 1) { const won = countVote(c); if (q.counts.includes(won)) q.counts = [won]; }
   if (!q) return note("معرفناش نستخرج الاسم والتركيز، فمدورناش تلقائي.");
   let list;
   try { const d = await baseCall("drug-search", { query: q.brand, search_type: "brand" }); list = (d.tiers && d.tiers.official) || d.results || []; }
