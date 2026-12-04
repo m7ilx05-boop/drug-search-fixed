@@ -14,6 +14,43 @@ const LIVE_ERR = {
 };
 const warn = (m) => setTimeout(() => { const pn = document.getElementById("scanPanel"), ob = document.getElementById("scanOut"); if (ob) ob.append(el("div", "scan-msg bad", m)); }, 0);
 
+// البحث بالاسم المقترح: لازم يتطابق الاسم والتركيز وعدد الأقراص/الكبسولات (نفس التركيز بييجي بأعداد مختلفة)
+const digits = (s) => String(s || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+const STRENGTH = /(\d+(?:[.\/]\d+)*)\s*(mg|mcg|gm|g|iu|%)(?![a-z])/i;
+const COUNT = /(\d+)\s*(?:f\.?\s?c\.?\s*|s\.?\s?r\.?\s*|chewable\s+)?(tablets?|tabs?|capsules?|caps?|قرص|أقراص|اقراص|كبسولة|كبسوله|كبسولات|كبسول)(?![a-z])/gi;
+const strengthOf = (s) => { const m = STRENGTH.exec(digits(s)); return m ? m[1] + m[2].toLowerCase() : null; };
+const packsOf = (s) => [...digits(s).matchAll(COUNT)].map((m) => ({ n: Number(m[1]), kind: /^(c|كبس)/i.test(m[2]) ? "cap" : "tab" }));
+function parseName(full) {
+  const latin = (digits(full).match(/[A-Za-z][A-Za-z0-9 .\/%+\-]*/g) || []).find((x) => STRENGTH.test(x));
+  if (!latin) return null;
+  const brand = latin.split(/\d/)[0].trim();
+  const packs = packsOf(full);
+  return brand.length < 3 ? null : { brand, strength: strengthOf(latin), counts: [...new Set(packs.map((x) => x.n))], kinds: [...new Set(packs.map((x) => x.kind))] };
+}
+function matches(p, q) {
+  const name = String(p.product_name || ""), low = name.toLowerCase();
+  if (!low.startsWith(q.brand.toLowerCase() + " ") || strengthOf(name) !== q.strength) return false;
+  if (!q.counts.length) return true;
+  const own = packsOf(name)[0];
+  if (own && q.kinds.length && !q.kinds.includes(own.kind)) return false;
+  return q.counts.includes(own ? own.n : Number(p.minor_unit_qty));
+}
+async function byName(c, box) {
+  const q = parseName(c.name);
+  const note = (t) => { if (box.isConnected) box.append(el("div", "meta", t)); };
+  if (!q) return note("معرفناش نستخرج الاسم والتركيز، فمدورناش تلقائي.");
+  let list;
+  try { const d = await baseCall("drug-search", { query: q.brand, search_type: "brand" }); list = (d.tiers && d.tiers.official) || d.results || []; }
+  catch (err) { console.warn("barcode_name_search_failed", err && err.code); return note("البحث بالاسم فشل: " + ((err && (err.code || err.message)) || "خطأ غير معروف")); }
+  if (!box.isConnected) return; // اتعمل سكان تاني
+  const found = list.filter((p) => matches(p, q));
+  if (!found.length) return note("مفيش منتج بنفس الاسم والتركيز والعدد.");
+  if (!q.counts.length) note("العدد مش مكتوب في المصدر. اختار حسب العلبة.");
+  if (q.counts.length > 1) note("المصدر كاتب عددين مختلفين (" + q.counts.join(" و ") + "). اختار اللي مطابق للعلبة.");
+  note("منتجات مطابقة بالاسم. الباركود نفسه لسه مش مؤكد عليها ومتحفظش.");
+  found.forEach((p) => box.parentNode.insertBefore(card(p, 1), box.nextSibling));
+}
+
 const suggest = (c) => setTimeout(() => {
   const ob = document.getElementById("scanOut"); if (!ob) return;
   const w = el("div", "scan-msg warn");
@@ -23,6 +60,7 @@ const suggest = (c) => setTimeout(() => {
   const u = https(c.source_url);
   if (u) { const a = el("a", "", "افتح المصدر"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; w.append(a); }
   ob.append(w);
+  byName(c, w);
 }, 0);
 
 window.call = async function (name, body) {
