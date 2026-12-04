@@ -14,6 +14,17 @@ const LIVE_ERR = {
 };
 const warn = (m) => setTimeout(() => { const pn = document.getElementById("scanPanel"), ob = document.getElementById("scanOut"); if (ob) ob.append(el("div", "scan-msg bad", m)); }, 0);
 
+const suggest = (c) => setTimeout(() => {
+  const ob = document.getElementById("scanOut"); if (!ob) return;
+  const w = el("div", "scan-msg warn");
+  w.style.cssText = "display:block;border-radius:12px;font-size:13px;width:auto";
+  w.append(el("div", "", "اسم مقترح من الإنترنت — غير مؤكد، راجع العلبة (الاسم والتركيز والعدد)"));
+  const n = el("div", "", c.name); n.dir = "auto"; w.append(n);
+  const u = https(c.source_url);
+  if (u) { const a = el("a", "", "افتح المصدر"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; w.append(a); }
+  ob.append(w);
+}, 0);
+
 window.call = async function (name, body) {
   const d = await baseCall(name, body);
   if (name !== "drug-barcode" || !d || d.found !== 0 || !inScan() || !body || !Array.isArray(body.gtins) || !body.gtins.length) return d;
@@ -23,6 +34,11 @@ window.call = async function (name, body) {
   // المنتج اتلقى على الإنترنت واتسجل في القاعدة: نعيد قراءته من القاعدة ونعرضه كنتيجة عادية
   if (r && r.status === "db_hit") {
     try { const d2 = await baseCall("drug-barcode", body); if (d2 && d2.found > 0) return d2; } catch (err) { console.warn("barcode_reload_failed", err && err.code); }
+  }
+  // اسم مقترح من الويب من غير دوا مطابق في القاعدة: نعرضه كـ"غير مؤكد" ومعاه رابط المصدر (من غير حفظ)
+  if (r && r.status === "candidate" && r.candidate && r.candidate.name && !(r.matches && r.matches.length)) {
+    suggest(r.candidate);
+    return d;
   }
   if (!r || r.status === "db_hit" || !Array.isArray(r.matches) || !r.matches.length) {
     if (r && r.status === "conflicting") warn("نتايج الويب لهذا الباركود متعارضة، فمعرضناش اسم.");
