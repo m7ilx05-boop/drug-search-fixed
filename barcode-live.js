@@ -74,7 +74,7 @@ window.call = async function (name, body) {
     try { const d2 = await baseCall("drug-barcode", body); if (d2 && d2.found > 0) return d2; } catch (err) { console.warn("barcode_reload_failed", err && err.code); }
   }
   // اسم مقترح من الويب من غير دوا مطابق في القاعدة: نعرضه كـ"غير مؤكد" ومعاه رابط المصدر (من غير حفظ)
-  if (r && r.status === "candidate" && r.candidate && r.candidate.name && !(r.matches && r.matches.length)) {
+  if (r && r.status === "candidate" && r.candidate && r.candidate.name && (r.candidate.via === "web" || !(r.matches && r.matches.length))) {
     suggest(r.candidate);
     return d;
   }
